@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Interativo do Regulamento Interno</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f0f4f8 0%, #d9e2ec 100%);
+            min-height: 100vh;
+        }
+
+        .option-card {
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .option-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .correct {
+            background-color: #d1fae5 !important;
+            border-color: #10b981 !important;
+            color: #065f46 !important;
+        }
+
+        .incorrect {
+            background-color: #fee2e2 !important;
+            border-color: #ef4444 !important;
+            color: #991b1b !important;
+        }
+
+        .drag-item {
+            cursor: grab;
+            user-select: none;
+            transition: transform 0.2s;
+        }
+
+        .drag-item:active {
+            cursor: grabbing;
+        }
+
+        #progress-bar {
+            transition: width 0.4s ease;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div id="app" class="max-w-3xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
+        <!-- Header -->
+        <div class="bg-indigo-600 p-6 text-white">
+            <h1 id="quiz-title" class="text-2xl font-bold italic">🎓 Quiz: Regulamento Interno</h1>
+            <div class="mt-4 bg-indigo-800 rounded-full h-2 w-full">
+                <div id="progress-bar" class="bg-indigo-300 h-2 rounded-full" style="width: 0%"></div>
+            </div>
+            <div class="flex justify-between mt-2 text-sm font-medium">
+                <span id="current-question-num">Pergunta 1 de 30</span>
+                <span id="current-score">Pontos: 0</span>
+            </div>
+        </div>
+
+        <!-- Question Content -->
+        <div id="quiz-body" class="p-8">
+            <div id="question-container">
+                <h2 id="question-text" class="text-xl font-semibold text-gray-800 mb-6 leading-tight"></h2>
+                
+                <div id="options-area" class="space-y-3">
+                    <!-- Options injected here -->
+                </div>
+
+                <div id="feedback-area" class="mt-6 p-4 rounded-lg hidden">
+                    <p id="feedback-text" class="font-bold"></p>
+                    <p id="rationale-text" class="text-sm mt-2 italic text-gray-700"></p>
+                </div>
+            </div>
+
+            <div id="final-screen" class="hidden text-center py-12">
+                <div class="mb-6">
+                    <svg class="mx-auto h-24 w-24 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <h2 class="text-3xl font-bold text-gray-800">Quiz Terminado!</h2>
+                <p id="final-score-text" class="text-xl text-gray-600 mt-4"></p>
+                <div class="mt-8">
+                    <button onclick="location.reload()" class="bg-indigo-600 text-white px-8 py-3 rounded-lg font-bold hover:bg-indigo-700 transition">Recomeçar Quiz</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer Actions -->
+        <div id="quiz-footer" class="bg-gray-50 p-6 border-t flex justify-between items-center">
+            <button id="hint-btn" class="text-indigo-600 font-semibold hover:underline">Ver Dica</button>
+            <button id="next-btn" class="bg-indigo-600 text-white px-6 py-2 rounded-lg font-bold disabled:opacity-50 hover:bg-indigo-700 transition" disabled>Próxima Pergunta</button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = {
+            "questions": [
+                {
+                    "number": 1,
+                    "question": "Quais são os quatro órgãos de direção, administração e gestão do Agrupamento?",
+                    "type": "checkbox",
+                    "options": [
+                        { "text": "Conselho Geral", "isCorrect": true },
+                        { "text": "Diretor", "isCorrect": true },
+                        { "text": "Conselho Pedagógico", "isCorrect": true },
+                        { "text": "Conselho Administrativo", "isCorrect": true },
+                        { "text": "Associação de Pais", "isCorrect": false },
+                        { "text": "Município", "isCorrect": false }
+                    ],
+                    "rationale": "Artigo 6.º: São os órgãos que asseguram a administração e gestão."
+                },
+                {
+                    "number": 2,
+                    "question": "O Conselho Geral é o órgão de participação e representação da comunidade educativa.",
+                    "type": "boolean",
+                    "correctAnswer": "Verdadeiro",
+                    "rationale": "Artigo 7.º: É a definição exata deste órgão."
+                },
+                {
+                    "number": 3,
+                    "question": "Quantos elementos compõem o Conselho Geral?",
+                    "type": "short_answer",
+                    "correctAnswer": "21",
+                    "rationale": "Artigo 8.º: A composição fixa é de 21 elementos."
+                },
+                {
+                    "number": 4,
+                    "question": "Qual é a duração do mandato dos membros do Conselho Geral (anos)?",
+                    "type": "multiple_choice",
+                    "options": [
+                        { "text": "2 anos", "isCorrect": false },
+                        { "text": "4 anos", "isCorrect": true },
+                        { "text": "3 anos", "isCorrect": false },
+                        { "text": "5 anos", "isCorrect": false }
+                    ],
+                    "rationale": "Artigo 10.º: O mandato é de quatro anos, exceto para alunos."
+                },
+                {
+                    "number": 5,
+                    "question": "O Diretor é o órgão de administração e gestão do Agrupamento nas áreas pedagógica, cultural, administrativa, financeira e patrimonial.",
+                    "type": "boolean",
+                    "correctAnswer": "Verdadeiro",
+                    "rationale": "Artigo 18.º: O Diretor concentra estas competências de gestão."
+                },
+                {
+                    "number": 6,
+                    "question": "Quem preside ao Conselho Pedagógico?",
+                    "type": "short_answer",
+                    "correctAnswer": "Diretor",
+                    "rationale": "Artigo 31.º: O Diretor é, por inerência, o presidente deste órgão."
+                },
+                {
+                    "number": 7,
+                    "question": "Quantos elementos compõem o Conselho Pedagógico?",
+                    "type": "multiple_choice",
+                    "options": [
+                        { "text": "15 elementos", "isCorrect": false },
+                        { "text": "17 elementos", "isCorrect": true },
+                        { "text": "21 elementos", "isCorrect": false },
+                        { "text": "10 elementos", "isCorrect": false }
+                    ],
+                    "rationale": "Artigo 31.º: Composição fixada em dezassete elementos."
+                },
+                {
+                    "number": 8,
+                    "question": "O Conselho Administrativo é o órgão deliberativo em matéria administrativo-financeira.",
+                    "type": "boolean",
+                    "correctAnswer": "Verdadeiro",
+                    "rationale": "Artigo 36.º: Define as competências financeiras do agrupamento."
+                },
+                {
+                    "number": 9,
+                    "question": "Quais destes elementos pertencem ao Conselho Administrativo?",
+                    "type": "checkbox",
+                    "options": [
+                        { "text": "Diretor", "isCorrect": true },
+                        { "text": "Subdiretor", "isCorrect": true },
+                        { "text": "Chefe de Serviços Administrativos", "isCorrect": true },
+                        { "text": "Presidente da Associação de Pais", "isCorrect": false }
+                    ],
+                    "rationale": "Artigo 37.º: Composto pelo Diretor, Subdiretor e Coordenador Técnico."
+                },
+                {
+                    "number": 10,
+                    "question": "A nível de estruturas de orientação educativa, os Departamentos Curriculares são coordenados por quem?",
+                    "type": "short_answer",
+                    "correctAnswer": "Coordenador",
+                    "rationale": "Artigo 45.º: Cada departamento tem um coordenador próprio."
+                },
+                {
+                    "number": 11,
+                    "question": "Qual é a duração do mandato do Coordenador de Estabelecimento?",
+                    "type": "multiple_choice",
+                    "options": [
+                        { "text": "1 ano", "isCorrect": false },
+                        { "text": "4 anos", "isCorrect": true },
+                        { "text": "Indeterminado", "isCorrect": false }
+                    ],
+                    "rationale": "Artigo 49.º: Mandato de 4 anos, cessando com o mandato do Diretor."
+                },
+                {
+                    "number": 12,
+                    "question": "O Diretor de Turma é designado pelo Diretor, ouvido o Conselho Pedagógico.",
+                    "type": "boolean",
+                    "correctAnswer": "Verdadeiro",
+                    "rationale": "Artigo 52.º: Procedimento legal de designação."
+                },
+                {
+                    "number": 13,
+                    "question": "A Equipa de Multidisciplinar de Apoio à Educação Inclusiva (EMAEI) é uma estrutura de orientação educativa.",
+                    "type": "boolean",
+                    "correctAnswer": "Verdadeiro",
+                    "rationale": "Artigo 57.º: Faz parte das equipas de apoio ao aluno."
+                },
+                {
+                    "number": 14,
+                    "question": "O SPO (Serviço de Psicologia e Orientação) depende hierarquicamente de quem?",
+                    "type": "short_answer",
+                    "correctAnswer": "Diretor",
+                    "rationale": "Artigo 60.º: Funciona sob dependência direta da Direção."
+                },
+                {
+                    "number": 15,
+                    "question": "Quem preside ao Conselho de Diretores de Turma?",
+                    "type": "multiple_choice",
+                    "options": [
+                        { "text": "O Diretor", "isCorrect": true },
+                        { "text": "O Diretor de Turma mais velho", "isCorrect": false },
+                        { "text": "Um representante dos pais", "isCorrect": false }
+                    ],
+                    "rationale": "Artigo 54.º: Competência do Diretor ou de quem ele delegar."
+                },
+                {
+                    "number": 16,
+                    "question": "O mandato dos representantes dos alunos no Conselho Geral dura quanto tempo?",
+                    "type": "multiple_choice",
+                    "options": [
+                        { "text": "1 ano", "isCorrect": true },
+                        { "text": "2 anos", "isCorrect": false },
+                        { "text": "4 anos", "isCorrect": false }
+                    ],
+                    "rationale": "Artigo 10.º: Exceção à regra geral dos 4 anos."
+                },
+                {
+                    "number": 17,
+                    "question": "A quem compete a elaboração do Projeto Educativo?",
+                    "type": "short_answer",
+                    "correctAnswer": "Diretor",
+                    "rationale": "Artigo 19.º: Compete ao Diretor elaborar e ao Conselho Geral aprovar."
+                },
+                {
+                    "number": 18,
+                    "question": "O Regulamento Interno pode ser revisto extraordinariamente a qualquer momento?",
+                    "type": "boolean",
+                    "correctAnswer": "Verdadeiro",
+                    "rationale": "Artigo 245.º: Embora haja uma revisão ordinária, a extraordinária é possível."
+                },
+                {
+                    "number": 19,
+                    "question": "Ordene as prioridades de substituição do Diretor em caso de ausência:",
+                    "type": "order",
+                    "items": ["Subdiretor", "Adjunto mais antigo", "Adjunto designado", "Conselho Geral"],
+                    "rationale": "Artigo 24.º: Ordem de precedência estatutária."
+                },
+                {
+                    "number": 20,
+                    "question": "Com que antecedência mínima deve ser convocado o Conselho Geral (em dias úteis)?",
+                    "type": "multiple_choice",
+                    "options": [
+                        { "text": "2 dias", "isCorrect": false },
+                        { "text": "3 dias", "isCorrect": false },
+                        { "text": "5 dias", "isCorrect": true },
+                        { "text": "10 dias", "isCorrect": false }
+                    ],
+                    "rationale": "Artigo 238.º: Convocações ordinárias com 5 dias de antecedência."
+                },
+                {
+                    "number": 21,
+                    "question": "O Diretor pode ser destituído pelo Conselho Geral em caso de falta grave.",
+                    "type": "boolean",
+                    "correctAnswer": "Verdadeiro",
+                    "rationale": "Artigo 27.º: Processo de cessação de mandato por decisão fundamentada."
+                },
+                {
+                    "number": 22,
+                    "question": "Qual o quórum necessário para o funcionamento das reuniões dos órgãos?",
+                    "type": "multiple_choice",
+                    "options": [
+                        { "text": "Um terço", "isCorrect": false },
+                        { "text": "Maioria absoluta (metade + 1)", "isCorrect": true },
+                        { "text": "Todos os membros", "isCorrect": false }
+                    ],
+                    "rationale": "Artigo 237.º: Exige-se a presença da maioria dos membros para deliberar."
+                },
+                {
+                    "number": 23,
+                    "question": "Quais destes são documentos de Gestão Estratégica?",
+                    "type": "checkbox",
+                    "options": [
+                        { "text": "Projeto Educativo", "isCorrect": true },
+                        { "text": "Plano Anual de Atividades", "isCorrect": true },
+                        { "text": "Regulamento Interno", "isCorrect": true },
+                        { "text": "Caderneta do Aluno", "isCorrect": false }
+                    ],
+                    "rationale": "Artigo 2.º: Documentos estruturantes do Agrupamento."
+                },
+                {
+                    "number": 24,
+                    "question": "As atas das reuniões devem ser aprovadas por quem?",
+                    "type": "short_answer",
+                    "correctAnswer": "Membros",
+                    "rationale": "Artigo 241.º: Devem ser aprovadas pelos membros presentes na reunião."
+                },
+                {
+                    "number": 25,
+                    "question": "Quem tem voto de qualidade em caso de empate nas votações?",
+                    "type": "multiple_choice",
+                    "options": [
+                        { "text": "O Presidente", "isCorrect": true },
+                        { "text": "O Secretário", "isCorrect": false },
+                        { "text": "Ninguém", "isCorrect": false }
+                    ],
+                    "rationale": "Artigo 240.º: O presidente do órgão desempata."
+                },
+                {
+                    "number": 26,
+                    "question": "O Plano Anual de Atividades é aprovado pelo Conselho Geral.",
+                    "type": "boolean",
+                    "correctAnswer": "Verdadeiro",
+                    "rationale": "Artigo 9.º: Uma das competências fundamentais deste órgão."
+                },
+                {
+                    "number": 27,
+                    "question": "Quantos Adjuntos pode ter o Diretor?",
+                    "type": "multiple_choice",
+                    "options": [
+                        { "text": "Apenas 1", "isCorrect": false },
+                        { "text": "Entre 1 a 3", "isCorrect": true },
+                        { "text": "Exatamente 5", "isCorrect": false }
+                    ],
+                    "rationale": "Artigo 21.º: Definido conforme o número de alunos/escolas."
+                },
+                {
+                    "number": 28,
+                    "question": "Os serviços administrativos apoiam os órgãos de direção.",
+                    "type": "boolean",
+                    "correctAnswer": "Verdadeiro",
+                    "rationale": "Artigo 185.º: Estrutura de apoio técnico e burocrático."
+                },
+                {
+                    "number": 29,
+                    "question": "Ordene a hierarquia de decisão (Geral para Específico):",
+                    "type": "order",
+                    "items": ["Conselho Geral", "Diretor", "Departamentos", "Grupos de Recrutamento"],
+                    "rationale": "Estrutura organizacional descendente."
+                },
+                {
+                    "number": 30,
+                    "question": "De quanto em quanto tempo deve ser revisto ordinariamente o Regulamento?",
+                    "type": "short_answer",
+                    "correctAnswer": "4 anos",
+                    "rationale": "Artigo 245.º: Para coincidir com o mandato de gestão."
+                }
+            ]
+        };
+
+        let currentStep = 0;
+        let score = 0;
+        let answered = false;
+
+        const ui = {
+            questionText: document.getElementById('question-text'),
+            optionsArea: document.getElementById('options-area'),
+            feedbackArea: document.getElementById('feedback-area'),
+            feedbackText: document.getElementById('feedback-text'),
+            rationaleText: document.getElementById('rationale-text'),
+            nextBtn: document.getElementById('next-btn'),
+            hintBtn: document.getElementById('hint-btn'),
+            progress: document.getElementById('progress-bar'),
+            currentNum: document.getElementById('current-question-num'),
+            scoreDisplay: document.getElementById('current-score'),
+            questionContainer: document.getElementById('question-container'),
+            finalScreen: document.getElementById('final-screen'),
+            finalScoreText: document.getElementById('final-score-text'),
+            quizFooter: document.getElementById('quiz-footer')
+        };
+
+        function initQuiz() {
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = quizData.questions[currentStep];
+            answered = false;
+            ui.nextBtn.disabled = true;
+            ui.feedbackArea.classList.add('hidden');
+            ui.optionsArea.innerHTML = '';
+            ui.questionText.innerText = q.question;
+            ui.currentNum.innerText = `Pergunta ${currentStep + 1} de ${quizData.questions.length}`;
+            ui.progress.style.width = `${((currentStep + 1) / quizData.questions.length) * 100}%`;
+
+            switch(q.type) {
+                case 'multiple_choice':
+                case 'boolean':
+                    renderOptions(q);
+                    break;
+                case 'checkbox':
+                    renderCheckboxes(q);
+                    break;
+                case 'short_answer':
+                    renderShortAnswer(q);
+                    break;
+                case 'order':
+                    renderOrdering(q);
+                    break;
+            }
+        }
+
+        function renderOptions(q) {
+            const options = q.type === 'boolean' 
+                ? [{text: 'Verdadeiro', isCorrect: q.correctAnswer === 'Verdadeiro'}, {text: 'Falso', isCorrect: q.correctAnswer === 'Falso'}]
+                : q.options;
+
+            options.forEach(opt => {
+                const btn = document.createElement('div');
+                btn.className = 'option-card p-4 border-2 border-gray-200 rounded-xl font-medium text-gray-700 hover:border-indigo-300';
+                btn.innerText = opt.text;
+                btn.onclick = () => handleChoice(btn, opt.isCorrect, q.rationale);
+                ui.optionsArea.appendChild(btn);
+            });
+        }
+
+        function renderCheckboxes(q) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'space-y-2';
+            q.options.forEach((opt, idx) => {
+                const div = document.createElement('div');
+                div.className = 'flex items-center space-x-3 p-4 bg-gray-50 rounded-xl border-2 border-transparent transition hover:bg-gray-100 cursor-pointer';
+                div.innerHTML = `
+                    <input type="checkbox" id="check-${idx}" class="w-5 h-5 text-indigo-600 rounded">
+                    <label for="check-${idx}" class="flex-grow cursor-pointer font-medium text-gray-700">${opt.text}</label>
+                `;
+                div.onclick = (e) => {
+                    if(e.target.tagName !== 'INPUT') {
+                        const input = div.querySelector('input');
+                        input.checked = !input.checked;
+                    }
+                }
+                wrapper.appendChild(div);
+            });
+            const submitBtn = document.createElement('button');
+            submitBtn.className = 'w-full mt-4 bg-indigo-600 text-white py-3 rounded-xl font-bold hover:bg-indigo-700 shadow-md transition';
+            submitBtn.innerText = 'Validar Seleção';
+            submitBtn.onclick = () => {
+                const selected = q.options.map((opt, idx) => ({
+                    isCorrect: opt.isCorrect,
+                    checked: document.getElementById(`check-${idx}`).checked
+                }));
+                const isAllCorrect = selected.every(s => s.isCorrect === s.checked);
+                showFeedback(isAllCorrect, q.rationale);
+            };
+            ui.optionsArea.appendChild(wrapper);
+            ui.optionsArea.appendChild(submitBtn);
+        }
+
+        function renderShortAnswer(q) {
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.placeholder = 'Digite aqui (ex: Diretor, 21, 4 anos)...';
+            input.className = 'w-full p-4 border-2 border-gray-200 rounded-xl focus:border-indigo-500 outline-none text-lg';
+            
+            const submitBtn = document.createElement('button');
+            submitBtn.className = 'w-full mt-4 bg-indigo-600 text-white py-3 rounded-xl font-bold hover:bg-indigo-700 transition';
+            submitBtn.innerText = 'Submeter Resposta';
+            submitBtn.onclick = () => {
+                if(!input.value.trim()) return;
+                const userVal = input.value.trim().toLowerCase();
+                const correctVal = q.correctAnswer.toLowerCase();
+                const isCorrect = userVal.includes(correctVal) || correctVal.includes(userVal);
+                showFeedback(isCorrect, q.rationale);
+            };
+            ui.optionsArea.appendChild(input);
+            ui.optionsArea.appendChild(submitBtn);
+            input.focus();
+        }
+
+        function renderOrdering(q) {
+            const list = [...q.items].sort(() => Math.random() - 0.5);
+            const container = document.createElement('div');
+            container.className = 'space-y-2';
+            
+            list.forEach((item, idx) => {
+                const div = document.createElement('div');
+                div.className = 'drag-item p-4 bg-white border-2 border-indigo-100 rounded-xl flex items-center justify-between shadow-sm';
+                div.draggable = true;
+                div.dataset.value = item;
+                div.innerHTML = `<span class="font-medium text-gray-700">${item}</span> <span class="text-indigo-400">☰</span>`;
+                
+                div.ondragstart = (e) => {
+                    e.dataTransfer.setData('text/plain', idx);
+                    div.style.opacity = '0.5';
+                };
+                div.ondragend = () => div.style.opacity = '1';
+                div.ondragover = (e) => e.preventDefault();
+                div.ondrop = (e) => {
+                    e.preventDefault();
+                    const draggedIdx = e.dataTransfer.getData('text/plain');
+                    const children = Array.from(container.children);
+                    const draggedEl = children.find(c => c.innerHTML.includes(list[draggedIdx]));
+                    container.insertBefore(div, draggedEl);
+                };
+
+                container.appendChild(div);
+            });
+
+            const submitBtn = document.createElement('button');
+            submitBtn.className = 'w-full mt-4 bg-indigo-600 text-white py-3 rounded-xl font-bold hover:bg-indigo-700';
+            submitBtn.innerText = 'Confirmar Ordem';
+            submitBtn.onclick = () => {
+                const currentOrder = Array.from(container.children).map(c => c.dataset.value);
+                const isCorrect = JSON.stringify(currentOrder) === JSON.stringify(q.items);
+                showFeedback(isCorrect, q.rationale);
+            };
+            ui.optionsArea.appendChild(container);
+            ui.optionsArea.appendChild(submitBtn);
+        }
+
+        function handleChoice(element, isCorrect, rationale) {
+            if (answered) return;
+            showFeedback(isCorrect, rationale);
+            element.classList.add(isCorrect ? 'correct' : 'incorrect');
+        }
+
+        function showFeedback(isCorrect, rationale) {
+            if (answered) return;
+            answered = true;
+            
+            ui.feedbackText.innerText = isCorrect ? "✓ Resposta Correta!" : "✗ Não foi desta vez...";
+            ui.feedbackArea.className = `mt-6 p-4 rounded-xl border-2 block ${isCorrect ? 'bg-green-50 border-green-200 text-green-800' : 'bg-red-50 border-red-200 text-red-800'}`;
+            
+            ui.rationaleText.innerText = `Fundamento: ${rationale}`;
+            if (isCorrect) score++;
+            ui.scoreDisplay.innerText = `Pontos: ${score}`;
+            ui.nextBtn.disabled = false;
+            
+            // Disable all inputs in options area
+            const inputs = ui.optionsArea.querySelectorAll('input, button, div.option-card');
+            inputs.forEach(i => {
+                if(i.tagName === 'BUTTON') i.classList.add('hidden');
+                i.style.pointerEvents = 'none';
+            });
+        }
+
+        ui.nextBtn.onclick = () => {
+            currentStep++;
+            if (currentStep < quizData.questions.length) {
+                renderQuestion();
+            } else {
+                showFinalScreen();
+            }
+        };
+
+        function showFinalScreen() {
+            ui.questionContainer.classList.add('hidden');
+            ui.quizFooter.classList.add('hidden');
+            ui.finalScreen.classList.remove('hidden');
+            const percent = Math.round((score / quizData.questions.length) * 100);
+            let message = percent >= 50 ? "Bom trabalho! Demonstras conhecimento do regulamento." : "Recomendamos uma leitura mais atenta do Regulamento Interno.";
+            ui.finalScoreText.innerHTML = `Pontuação: <span class="text-indigo-600 font-bold">${score} / ${quizData.questions.length}</span><br><br>${message}`;
+        }
+
+        ui.hintBtn.onclick = () => {
+            const q = quizData.questions[currentStep];
+            const hint = q.rationale.split(':')[0];
+            alert(`Dica: Procura no ${hint}`);
+        };
+
+        initQuiz();
+    </script>
+</body>
+</html>
